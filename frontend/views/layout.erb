@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Conciliação Vale Crédito</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/1232/1232606.png">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background-color: #f4f6fb; color: #1f2937; }
+    header { background-color: #1f3a93; color: #fff; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 4px 0 0 0; font-size: 0.9rem; }
+    main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+    section { background-color: #fff; border-radius: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); margin-bottom: 24px; padding: 20px; }
+    h2 { font-size: 1.25rem; margin-top: 0; }
+    h3 { font-size: 1.1rem; margin: 16px 0 8px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px 10px; font-size: 0.9rem; text-align: left; }
+    th { background-color: #f1f5f9; font-weight: 600; }
+    tr:nth-child(even) { background-color: #f9fafb; }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .summary-grid { display: flex; flex-direction: column; gap: 16px; }
+    .summary-card { background-color: #fff; border-radius: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); padding: 16px; width: 100%; }
+    .summary-card h3 { margin: 0 0 12px 0; font-size: 1rem; }
+    .summary-card canvas { width: 100%; max-height: 220px; margin-bottom: 16px; }
+    .table-scroll { max-height: 280px; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+    .notice { padding: 12px; border-radius: 8px; background-color: #fef3c7; color: #92400e; margin: 12px 0; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; }
+    .btn-primary { background-color: #1f3a93; color: #fff; }
+    .btn-secondary { background-color: #e5e7eb; color: #1f2937; }
+    .btn-link { color: #2563eb; text-decoration: none; font-weight: 500; }
+    .details-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 18px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1f3a93 0%, #2563eb 100%);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .details-chip .chip-icon {
+      font-size: 1.25rem;
+      filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.35));
+    }
+    .details-chip .chip-text {
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .details-chip .chip-hint {
+      background-color: rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .details-chip::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.25), transparent 60%);
+      transform: translateX(-80%);
+      transition: transform 0.35s ease;
+    }
+    .details-chip:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.25);
+    }
+    .details-chip:hover::after {
+      transform: translateX(120%);
+    }
+    .text-sm { font-size: 0.85rem; }
+    .text-gray-600 { color: #4b5563; }
+    form.inline { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    label { font-size: 0.85rem; font-weight: 600; color: #374151; }
+    input[type="date"], select, textarea { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+    textarea { width: 100%; min-height: 110px; resize: vertical; }
+    footer { text-align: center; font-size: 0.8rem; padding: 16px 0 32px 0; color: #6b7280; }
+    .link-list { display: flex; flex-wrap: wrap; gap: 10px; }
+    .link-list a { font-size: 0.85rem; color: #2563eb; }
+    .chat-launch { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .chat-float {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      background-color: #1f3a93;
+      color: #fff;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(31, 58, 147, 0.4);
+      cursor: pointer;
+      z-index: 1000;
+    }
+    .chat-float:disabled {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #f8fafc;
+      z-index: 1100;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .loading-spinner {
+      width: 240px;
+      height: 240px;
+      background: url("https://usagif.com/wp-content/uploads/loading-4.gif") no-repeat center center / contain;
+    }
+    .loading-text {
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="global-loading" class="loading-overlay">
+    <div class="loading-spinner" role="status" aria-live="polite" aria-label="Carregando"></div>
+    <div class="loading-text">Carregando...</div>
+  </div>
+  <header style="text-align: center;">
+    <img src="https://bemolqa.vtexassets.com/assets/vtex/assets-builder/bemolqa.store-theme/15.0.16/images/bemol-logo___0e4ce7bac603e6a725fdc3b40ad03e13.svg" alt="Logo" style="height: 72px; display: block; margin: 0 auto 8px auto;">
+    <h1>Conciliacao Vale Crédito x Razao</h1>
+    <p>Aplicação de Contabilidade Razão Vale Crédito.</p>
+  </header>
+  <main>
+    <%= yield %>
+  </main>
+  <button class="chat-float" type="button" title="<%= @chat_enabled ? "Abrir chat" : "Chat indisponivel" %>" <%= @chat_enabled ? "" : "disabled" %> onclick="openChatWindow()">
+    <img src="https://cdn-icons-png.flaticon.com/512/6231/6231457.png" alt="Chat" style="width:30px;height:30px;">
+  </button>
+  <footer>
+    &copy; <%= Time.now.year %> Equipe Digital Hub - Produto Bemol.
+  </footer>
+  <script>
+    function openChatWindow() {
+      var enabled = "<%= @chat_enabled ? 'true' : 'false' %>";
+      if (enabled !== "true") {
+        alert("Chat indisponivel. Configure AZURE_OPENAI_* no backend.");
+        return;
+      }
+      var inicio = "<%= @period_inicio || '' %>";
+      var fim = "<%= @period_fim || '' %>";
+      var params = new URLSearchParams();
+      if (inicio) params.set("inicio", inicio);
+      if (fim) params.set("fim", fim);
+      var url = "/chat";
+      if (params.toString()) {
+        url += "?" + params.toString();
+      }
+      window.open(url, "chatWindow", "width=420,height=640");
+    }
+    function showGlobalLoading() {
+      var overlay = document.getElementById("global-loading");
+      if (!overlay) return;
+      overlay.style.display = "flex";
+      overlay.style.opacity = "1";
+      overlay.style.visibility = "visible";
+    }
+
+    function hideGlobalLoading() {
+      var overlay = document.getElementById("global-loading");
+      if (!overlay) return;
+      overlay.style.opacity = "0";
+      overlay.style.visibility = "hidden";
+      setTimeout(function() {
+        overlay.style.display = "none";
+      }, 300);
+    }
+    window.addEventListener("load", hideGlobalLoading);
+    document.addEventListener("submit", function() {
+      showGlobalLoading();
+    }, true);
+    document.addEventListener("click", function(event) {
+      if (event.defaultPrevented || event.button !== 0) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      var anchor = event.target.closest && event.target.closest("a");
+      if (!anchor) {
+        return;
+      }
+      if (anchor.hasAttribute("download")) {
+        return;
+      }
+      var target = anchor.getAttribute("target");
+      if (target && target !== "_self") {
+        return;
+      }
+      if ((anchor.getAttribute("href") || "").trim().toLowerCase().startsWith("javascript:")) {
+        return;
+      }
+      if (anchor.dataset && anchor.dataset.loading === "false") {
+        return;
+      }
+      showGlobalLoading();
+    }, true);
+    if (window.fetch) {
+      var originalFetch = window.fetch;
+      window.fetch = function() {
+        showGlobalLoading();
+        return Promise.resolve(originalFetch.apply(this, arguments)).finally(hideGlobalLoading);
+      };
+    }
+  </script>
+</body>
+</html>

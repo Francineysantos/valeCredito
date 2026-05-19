@@ -1,0 +1,5 @@
+C:/Ruby34-x64/lib/ruby/3.4.0/win32/registry.rb:2: warning: fiddle/import is found in fiddle, which will no longer be part of the default gems starting from Ruby 4.0.0.
+You can add fiddle to your Gemfile or gemspec to silence this warning.
+== Sinatra (v4.2.1) has taken the stage on 4567 for development with backup from Puma
+I, [2026-05-19T16:52:13.759675 #28784]  INFO -- : period_summary: status=2 clientes_periodo=933 diferencas=930 clientes_meta=930
+127.0.0.1 - - [19/May/2026:16:52:13 -0400] "GET / HTTP/1.1" 200 195253 2.4126

@@ -1,0 +1,12 @@
+<section>
+  <h2>Ocorreu um problema</h2>
+  <p><strong><%= @error_message %></strong></p>
+  <p>
+    Verifique se o backend FastAPI est&aacute; ativo em
+    <code><%= @backend_base || settings.backend_base %></code>.
+  </p>
+  <p>
+    <a class="btn btn-secondary" href="/">Voltar para a tela inicial</a>
+  </p>
+</section>
+

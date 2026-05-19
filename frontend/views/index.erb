@@ -1,0 +1,417 @@
+<%
+status_rows = @status_summary || []
+resumo_dia_rows = @resumo_por_dia || []
+clientes_periodo_rows = @clientes_periodo || []
+resumo_total_rows = @resumo_total || []
+resumo_tp_tran_vc_rows = @resumo_tp_tran_vc || []
+pivot_anos_rows = @pivot_anos || []
+
+convert_number = ->(value) do
+  case value
+  when Numeric
+    value.to_f
+  else
+    value.to_s.strip.gsub('.', '').gsub(',', '.').to_f
+  end
+end
+
+status_chart_data = status_rows.map do |row|
+  {
+    label: row["Status"],
+    value: convert_number.call(row["Qtde clientes"])
+  }
+end
+
+resumo_dia_totals = resumo_dia_rows.each_with_object(Hash.new(0.0)) do |row, acc|
+  date = row["Data"]
+  acc[date] += convert_number.call(row["Total diff"])
+end
+resumo_dia_chart_data = resumo_dia_totals.sort_by { |date, _| date.to_s }.map do |date, value|
+  { label: date, value: value.round(2) }
+end
+
+clientes_chart_data = clientes_periodo_rows.map do |row|
+  {
+    label: row["Cliente"],
+    value: convert_number.call(row["|diff|"]).abs
+  }
+end.sort_by { |item| -item[:value] }.first(10)
+
+resumo_total_chart_data = resumo_total_rows.map do |row|
+  {
+    label: row["Cliente"],
+    value: convert_number.call(row["Total |diff|"]).abs
+  }
+end.sort_by { |item| -item[:value] }.first(10)
+
+status_rows_to_show = status_rows.first(100)
+resumo_dia_rows_to_show = resumo_dia_rows.first(100)
+clientes_periodo_rows_to_show = clientes_periodo_rows.first(100)
+resumo_total_rows_to_show = resumo_total_rows.first(100)
+resumo_tp_tran_vc_rows_to_show = resumo_tp_tran_vc_rows.first(100)
+%>
+
+<section>
+  <h2>Periodo analisado</h2>
+  <form class="inline" action="/periodo" method="post">
+    <% periodo_min = @limites && @limites["min"] %>
+    <% periodo_max = @limites && @limites["max"] %>
+    <div>
+      <label for="inicio">Inicio</label><br>
+      <input type="date" id="inicio" name="inicio" value="<%= @period_inicio %>" <%= periodo_min ? "min=\"#{periodo_min}\"" : "" %> <%= periodo_max ? "max=\"#{periodo_max}\"" : "" %>>
+    </div>
+    <div>
+      <label for="fim">Fim</label><br>
+      <input type="date" id="fim" name="fim" value="<%= @period_fim %>" <%= periodo_min ? "min=\"#{periodo_min}\"" : "" %> <%= periodo_max ? "max=\"#{periodo_max}\"" : "" %>>
+    </div>
+    <button class="btn btn-primary" type="submit">Aplicar periodo</button>
+  </form>
+  <% if @defaults && @defaults["inicio"] && @defaults["fim"] %>
+    <p>Periodo sugerido: <strong><%= @defaults["inicio"] %></strong> a <strong><%= @defaults["fim"] %></strong></p>
+  <% end %>
+  <div class="link-list">
+    <a href="<%= "#{@backend_base}api/period/export/status_summary?inicio=#{@period_inicio}&fim=#{@period_fim}" %>" target="_blank">Exportar status_summary (CSV)</a>
+    <a href="<%= "#{@backend_base}api/period/export/resumo_por_dia?inicio=#{@period_inicio}&fim=#{@period_fim}" %>" target="_blank">Exportar resumo_por_dia (CSV)</a>
+    <a href="<%= "#{@backend_base}api/period/export/clientes_periodo?inicio=#{@period_inicio}&fim=#{@period_fim}" %>" target="_blank">Exportar clientes_periodo n&atilde;o conciliado (CSV)</a>
+    <a href="<%= "#{@backend_base}api/period/export/resumo_total?inicio=#{@period_inicio}&fim=#{@period_fim}" %>" target="_blank">Exportar resumo_total (CSV)</a>
+    <a href="<%= "#{@backend_base}api/period/export/diferencas?inicio=#{@period_inicio}&fim=#{@period_fim}" %>" target="_blank">Exportar diferencas (CSV)</a>
+  </div>
+</section>
+
+<section>
+  <h2>Consolidado anual (estatico)</h2>
+  <p class="text-sm text-gray-600">Totais acumulados de ZVC (A) e Razao (B) para todo o periodo disponivel. Este quadro nao sofre alteracoes ao aplicar filtros.</p>
+  <% if pivot_anos_rows.empty? %>
+    <p>Nenhum dado encontrado para o consolidado anual.</p>
+  <% else %>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <% table_headers(pivot_anos_rows).each do |header| %>
+              <th><%= header %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% pivot_anos_rows.each do |row| %>
+            <tr>
+              <% table_headers(pivot_anos_rows).each do |header| %>
+                <td><%= display_value(row[header]) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>
+
+<section>
+  <h2>Sumarios</h2>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <h3>Status por situacao</h3>
+      <canvas id="chart-status"></canvas>
+      <% if status_rows_to_show.empty? %>
+        <p>Nenhum dado disponivel.</p>
+      <% else %>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <% table_headers(status_rows_to_show).each do |header| %>
+                  <th><%= header %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% status_rows_to_show.each do |row| %>
+                <tr>
+                  <% table_headers(status_rows_to_show).each do |header| %>
+                    <td><%= display_value(row[header]) %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="summary-card">
+      <h3>Resumo por dia</h3>
+      <canvas id="chart-dia"></canvas>
+      <% if resumo_dia_rows_to_show.empty? %>
+        <p>Nenhum dado disponivel.</p>
+      <% else %>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <% table_headers(resumo_dia_rows_to_show).each do |header| %>
+                  <th><%= header %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% resumo_dia_rows_to_show.each do |row| %>
+                <tr>
+                  <% table_headers(resumo_dia_rows_to_show).each do |header| %>
+                    <td><%= display_value(row[header]) %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="summary-card">
+      <h3>Clientes no periodo</h3>
+      <canvas id="chart-clientes"></canvas>
+      <% if clientes_periodo_rows_to_show.empty? %>
+        <p>Nenhum dado disponivel.</p>
+      <% else %>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <% table_headers(clientes_periodo_rows_to_show).each do |header| %>
+                  <th><%= header %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% clientes_periodo_rows_to_show.each do |row| %>
+                <tr>
+                  <% table_headers(clientes_periodo_rows_to_show).each do |header| %>
+                    <td><%= display_value(row[header]) %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="summary-card">
+      <h3>Resumo total por cliente</h3>
+      <canvas id="chart-total"></canvas>
+      <% if resumo_total_rows_to_show.empty? %>
+        <p>Nenhum dado disponivel.</p>
+      <% else %>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <% table_headers(resumo_total_rows_to_show).each do |header| %>
+                  <th><%= header %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% resumo_total_rows_to_show.each do |row| %>
+                <tr>
+                  <% table_headers(resumo_total_rows_to_show).each do |header| %>
+                    <td><%= display_value(row[header]) %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="summary-card">
+      <h3>Diferencas por TP_TRAN_VC</h3>
+      <% if resumo_tp_tran_vc_rows_to_show.empty? %>
+        <p>Nenhum dado disponivel.</p>
+      <% else %>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <% table_headers(resumo_tp_tran_vc_rows_to_show).each do |header| %>
+                  <th><%= header %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% resumo_tp_tran_vc_rows_to_show.each do |row| %>
+                <tr>
+                  <% table_headers(resumo_tp_tran_vc_rows_to_show).each do |header| %>
+                    <td><%= display_value(row[header]) %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Clientes com diferencas</h2>
+  <div class="summary-card">
+  <% if @clientes.empty? %>
+      <p>Nenhum cliente com diferenca no periodo informado.</p>
+  <% else %>
+      <% clientes_most = @clientes.first(100) %>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Periodo sugerido</th>
+              <th>Intervalo completo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% clientes_most.each do |cliente| %>
+              <tr>
+                <td><%= display_value(cliente["cliente"]) %></td>
+                <td><%= display_value(cliente["default_inicio"]) %> a <%= display_value(cliente["default_fim"]) %></td>
+                <td><%= display_value(cliente["bounds_inicio"]) %> a <%= display_value(cliente["bounds_fim"]) %></td>
+                <td>
+                  <a class="btn btn-primary details-chip" href="/clientes/<%= display_value(cliente["cliente"]) %>?<%= URI.encode_www_form(
+                    inicio: @period_inicio,
+                    fim: @period_fim,
+                    cliente_inicio: display_value(cliente["default_inicio"]),
+                    cliente_fim: display_value(cliente["default_fim"])
+                  ) %>">
+                    <span class="chip-icon" aria-hidden="true">🔍</span>
+                    <span class="chip-text">Ver jornada do cliente</span>
+                    <span class="chip-hint">Detalhes dinâmicos</span>
+                  </a>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @clientes.length > 100 %>
+        <p class="text-sm text-gray-600">Exibindo 100 de <%= @clientes.length %> clientes com diferencas.</p>
+      <% end %>
+    <% end %>
+  </div>
+</section>
+
+<script>
+  (function() {
+    if (!window.Chart) {
+      return;
+    }
+    const statusData = <%= JSON.generate(status_chart_data) %>;
+    const resumoDiaData = <%= JSON.generate(resumo_dia_chart_data) %>;
+    const clientesChartData = <%= JSON.generate(clientes_chart_data) %>;
+    const resumoTotalChartData = <%= JSON.generate(resumo_total_chart_data) %>;
+
+    if (statusData.length) {
+      const ctxStatus = document.getElementById('chart-status');
+      if (ctxStatus) {
+        new Chart(ctxStatus, {
+          type: 'doughnut',
+          data: {
+            labels: statusData.map(item => item.label || 'Sem status'),
+            datasets: [{
+              data: statusData.map(item => item.value),
+              backgroundColor: ['#2563eb', '#f97316', '#10b981', '#a855f7']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    if (resumoDiaData.length) {
+      const ctxDia = document.getElementById('chart-dia');
+      if (ctxDia) {
+        new Chart(ctxDia, {
+          type: 'line',
+          data: {
+            labels: resumoDiaData.map(item => item.label),
+            datasets: [{
+              label: 'Total diff',
+              data: resumoDiaData.map(item => item.value),
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37,99,235,0.15)',
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                ticks: { callback: value => Number(value).toLocaleString('pt-BR') }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    if (clientesChartData.length) {
+      const ctxClientes = document.getElementById('chart-clientes');
+      if (ctxClientes) {
+        new Chart(ctxClientes, {
+          type: 'bar',
+          data: {
+            labels: clientesChartData.map(item => item.label),
+            datasets: [{
+              label: 'Top 10 |diff|',
+              data: clientesChartData.map(item => item.value),
+              backgroundColor: '#f97316'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                ticks: { autoSkip: false, maxRotation: 60, minRotation: 45 }
+              },
+              y: {
+                ticks: { callback: value => Number(value).toLocaleString('pt-BR') }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    if (resumoTotalChartData.length) {
+      const ctxTotal = document.getElementById('chart-total');
+      if (ctxTotal) {
+        new Chart(ctxTotal, {
+          type: 'bar',
+          data: {
+            labels: resumoTotalChartData.map(item => item.label),
+            datasets: [{
+              label: 'Top 10 Total |diff|',
+              data: resumoTotalChartData.map(item => item.value),
+              backgroundColor: '#10b981'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                ticks: { callback: value => Number(value).toLocaleString('pt-BR') }
+              }
+            }
+          }
+        });
+      }
+    }
+  })();
+</script>

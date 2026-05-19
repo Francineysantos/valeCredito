@@ -1,0 +1,12 @@
+*** SIGUSR2 not implemented, signal based restart unavailable!
+*** SIGUSR1 not implemented, signal based restart unavailable!
+*** SIGHUP not implemented, signal based logs reopening unavailable!
+Puma starting in single mode...
+* Puma version: 7.0.4 ("Romantic Warrior")
+* Ruby version: ruby 3.4.9 (2026-03-11 revision 76cca827ab) +PRISM [x64-mingw-ucrt]
+*  Min threads: 0
+*  Max threads: 5
+*  Environment: development
+*          PID: 28784
+* Listening on http://0.0.0.0:4567
+Use Ctrl-C to stop

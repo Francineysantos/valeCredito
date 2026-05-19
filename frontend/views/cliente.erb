@@ -1,0 +1,202 @@
+<section>
+  <h2>Cliente <%= display_value(@cliente) %></h2>
+  <p>
+    Periodo base: <strong><%= display_value(@periodo_inicio) %> a <%= display_value(@periodo_fim) %></strong>.
+    Fonte: <strong><%= display_value(@fonte_dados) %></strong>.
+  </p>
+  <p>
+    <a class="btn-link" href="/?<%= URI.encode_www_form(inicio: @periodo_inicio, fim: @periodo_fim) %>">&larr; Voltar para visao geral</a>
+  </p>
+  <% if @clientes_meta && !@clientes_meta.empty? %>
+    <form class="inline" id="cliente-switcher">
+      <label for="cliente_selector">Consultar outro cliente</label><br>
+      <select id="cliente_selector" name="cliente_selector">
+        <% @clientes_meta.each do |meta_cliente| %>
+          <option value="<%= meta_cliente["cliente"] %>"
+                  data-default-inicio="<%= meta_cliente["default_inicio"] %>"
+                  data-default-fim="<%= meta_cliente["default_fim"] %>"
+                  <%= meta_cliente["cliente"].to_s == @cliente.to_s ? "selected" : "" %>>
+            <%= display_value(meta_cliente["cliente"]) %>
+          </option>
+        <% end %>
+      </select>
+    </form>
+  <% end %>
+</section>
+ 
+<section>
+  <h3>Filtro de diferencas</h3>
+  <form class="inline" method="get" action="/clientes/<%= display_value(@cliente) %>">
+    <input type="hidden" name="inicio" value="<%= @periodo_inicio %>">
+    <input type="hidden" name="fim" value="<%= @periodo_fim %>">
+    <div>
+      <label for="cliente_inicio">Inicio</label><br>
+      <input type="date" id="cliente_inicio" name="cliente_inicio" min="<%= display_value(@cliente_meta["bounds_inicio"]) %>" max="<%= display_value(@cliente_meta["bounds_fim"]) %>" value="<%= @cliente_inicio %>">
+    </div>
+    <div>
+      <label for="cliente_fim">Fim</label><br>
+      <input type="date" id="cliente_fim" name="cliente_fim" min="<%= display_value(@cliente_meta["bounds_inicio"]) %>" max="<%= display_value(@cliente_meta["bounds_fim"]) %>" value="<%= @cliente_fim %>">
+    </div>
+    <button class="btn btn-primary" type="submit">Aplicar</button>
+  </form>
+  <p class="text-sm text-gray-600">Exibindo ate 100 linhas na tabela. Use o download para obter o conjunto completo.</p>
+  <div class="link-list">
+    <a href="<%= "#{@backend_base}api/clientes/#{display_value(@cliente)}/export?inicio=#{@cliente_inicio}&fim=#{@cliente_fim}" %>" target="_blank">Exportar diferencas (CSV)</a>
+  </div>
+ 
+  <% diferencas = (@diferencas["diferencas"] || []).first(100) %>
+  <% if diferencas.empty? %>
+    <p>Nao ha diferencas para o intervalo informado.</p>
+  <% else %>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <% table_headers(diferencas).each do |header| %>
+              <th><%= header %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% diferencas.each do |row| %>
+            <tr>
+              <% table_headers(diferencas).each do |header| %>
+                <td><%= display_value(row[header]) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>
+ 
+<section>
+  <h3>Detalhamento por atribuicao</h3>
+  <% selecao = @diferencas["selecao"] || [] %>
+  <div class="actions">
+    <a class="btn btn-secondary" href="<%= "#{@backend_base}api/detalhes/export?inicio=#{@periodo_inicio}&fim=#{@periodo_fim}" %>" target="_blank">
+      Baixar base detalhada completa (ZIP)
+    </a>
+  </div>
+  <% if selecao.empty? %>
+    <p>Selecione um periodo com diferencas para abrir detalhes.</p>
+  <% else %>
+    <form class="inline" method="get" action="/clientes/<%= display_value(@cliente) %>">
+      <input type="hidden" name="inicio" value="<%= @periodo_inicio %>">
+      <input type="hidden" name="fim" value="<%= @periodo_fim %>">
+      <input type="hidden" name="cliente_inicio" value="<%= @cliente_inicio %>">
+      <input type="hidden" name="cliente_fim" value="<%= @cliente_fim %>">
+      <div>
+        <label for="atribuicao">Atribuicao</label><br>
+        <select id="atribuicao" name="atribuicao">
+          <option value="">Selecione...</option>
+          <% selecao.each do |item| %>
+            <option value="<%= item["atribuicao"] %>" <%= item["atribuicao"] == @atribuicao ? "selected" : "" %>>
+              <%= display_value(item["label"]) %>
+            </option>
+          <% end %>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Carregar detalhes</button>
+    </form>
+  <% end %>
+</section>
+ 
+<% if @detalhes %>
+  <section>
+    <h3>Totais</h3>
+    <p>
+      Total VALOR_DO_VC (A): <strong><%= display_value(@detalhes["totais"]["valor_vc"]) %></strong> |
+      Total MONTANTE_MI (B): <strong><%= display_value(@detalhes["totais"]["montante_mi"]) %></strong> |
+      diff (A + B): <strong><%= display_value(@detalhes["totais"]["diff"]) %></strong>
+    </p>
+  </section>
+ 
+  <section>
+    <div class="grid grid-2">
+      <div>
+        <h3>Itens ZVC_EXTRATO_FULL (A)</h3>
+        <div class="link-list">
+          <a href="<%= "#{@backend_base}api/clientes/#{display_value(@cliente)}/detalhes/A/export?atribuicao=#{@atribuicao}&inicio=#{@cliente_inicio}&fim=#{@cliente_fim}" %>" target="_blank">Exportar CSV (A)</a>
+        </div>
+        <% detalhes_a = (@detalhes["detalhes_a"] || []).first(100) %>
+        <% if detalhes_a.empty? %>
+          <p>Nenhum item encontrado.</p>
+        <% else %>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <% table_headers(detalhes_a).each do |header| %>
+                    <th><%= header %></th>
+                  <% end %>
+                </tr>
+              </thead>
+              <tbody>
+                <% detalhes_a.each do |row| %>
+                  <tr>
+                    <% table_headers(detalhes_a).each do |header| %>
+                      <td><%= display_value(row[header]) %></td>
+                    <% end %>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+      <div>
+        <h3>Itens RAZAO_EXTRATO (B)</h3>
+        <div class="link-list">
+          <a href="<%= "#{@backend_base}api/clientes/#{display_value(@cliente)}/detalhes/B/export?atribuicao=#{@atribuicao}&inicio=#{@cliente_inicio}&fim=#{@cliente_fim}" %>" target="_blank">Exportar CSV (B)</a>
+        </div>
+        <% detalhes_b = (@detalhes["detalhes_b"] || []).first(100) %>
+        <% if detalhes_b.empty? %>
+          <p>Nenhum item encontrado.</p>
+        <% else %>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <% table_headers(detalhes_b).each do |header| %>
+                    <th><%= header %></th>
+                  <% end %>
+                </tr>
+              </thead>
+              <tbody>
+                <% detalhes_b.each do |row| %>
+                  <tr>
+                    <% table_headers(detalhes_b).each do |header| %>
+                      <td><%= display_value(row[header]) %></td>
+                    <% end %>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+<% end %>
+ 
+<script>
+  (function() {
+    var select = document.getElementById('cliente_selector');
+    if (!select) return;
+    select.addEventListener('change', function() {
+      var option = select.options[select.selectedIndex];
+      if (!option || !option.value) return;
+      var inicio = option.getAttribute('data-default-inicio') || '';
+      var fim = option.getAttribute('data-default-fim') || '';
+      var params = new URLSearchParams({
+        inicio: '<%= @periodo_inicio %>',
+        fim: '<%= @periodo_fim %>',
+        cliente_inicio: inicio,
+        cliente_fim: fim
+      });
+      window.location.href = '/clientes/' + encodeURIComponent(option.value) + '?' + params.toString();
+    });
+  })();
+</script>

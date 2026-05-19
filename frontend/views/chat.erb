@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Chat - ZVC Conciliacao</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/6231/6231457.png">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background-color: #f4f6fb; color: #1f2937; }
+    header { background-color: #1f3a93; color: #fff; padding: 12px 16px; }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    main { padding: 16px; }
+    .notice { padding: 12px; border-radius: 8px; background-color: #fef3c7; color: #92400e; margin-bottom: 12px; }
+    .chat-box { max-height: 380px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background-color: #fff; }
+    .chat-message { margin-bottom: 12px; border-radius: 8px; padding: 10px; }
+    .chat-message.user { background-color: #fef9c3; }
+    .chat-message.assistant { background-color: #e0e7ff; }
+    .chat-message strong { display: block; font-size: 0.85rem; margin-bottom: 4px; color: #111827; }
+    textarea { width: 100%; min-height: 110px; border: 1px solid #d1d5db; border-radius: 6px; resize: vertical; padding: 8px 10px; font-size: 0.9rem; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; }
+    .btn-primary { background-color: #1f3a93; color: #fff; }
+    .btn-secondary { background-color: #e5e7eb; color: #1f2937; }
+    .text-sm { font-size: 0.85rem; }
+    .text-gray-600 { color: #4b5563; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <img src="https://cdn-icons-png.flaticon.com/512/6231/6231457.png" alt="Chat" style="height:40px;">
+      <h1>Chat de suporte</h1>
+    </div>
+  </header>
+  <main>
+    <% if !@chat_enabled %>
+      <div class="notice">Configure as variaveis AZURE_OPENAI_* no backend para habilitar o chat.</div>
+    <% end %>
+    <% if @chat_error %>
+      <div class="notice"><%= @chat_error %></div>
+    <% end %>
+    <div class="chat-box">
+      <% if @chat_history.empty? %>
+        <p class="text-sm text-gray-600">Nenhuma mensagem ainda.</p>
+      <% else %>
+        <% @chat_history.each do |msg| %>
+          <div class="chat-message <%= msg["role"] %>">
+            <strong><%= msg["role"] == "user" ? "Voce" : "Assistente" %></strong>
+            <div><%= msg["content"] %></div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+    <form action="/chat/send" method="post">
+      <input type="hidden" name="inicio" value="<%= @period_inicio %>">
+      <input type="hidden" name="fim" value="<%= @period_fim %>">
+      <label for="chat-question">Pergunte algo sobre o periodo</label>
+      <textarea id="chat-question" name="question" <%= @chat_enabled ? "" : "disabled" %>></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" <%= @chat_enabled ? "" : "disabled" %>>Enviar</button>
+        <button class="btn btn-secondary" type="button" onclick="window.close()">Fechar</button>
+      </div>
+    </form>
+    <form action="/chat/reset" method="post" class="actions" style="margin-top:12px;">
+      <input type="hidden" name="window" value="chat">
+      <input type="hidden" name="inicio" value="<%= @period_inicio %>">
+      <input type="hidden" name="fim" value="<%= @period_fim %>">
+      <button class="btn btn-secondary" type="submit">Limpar conversa</button>
+    </form>
+  </main>
+</body>
+</html>
